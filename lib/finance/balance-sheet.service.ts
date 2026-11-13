@@ -51,7 +51,14 @@ export interface BalanceSheetData {
   summary: BalanceSheetSummary;
   monthly: BalanceSheetMonth[];
   expenseBreakdown: { name: string; total: number }[];
-  paymentBreakdown: { cod: number; razorpay: number; cashfree: number };
+  paymentBreakdown: {
+    cod: number;
+    razorpay: number;
+    cashfree: number;
+    cash: number;
+    upi: number;
+    other: number;
+  };
 }
 
 function parseFY(fy: string): { startYear: number; endYear: number } {
@@ -77,7 +84,7 @@ export async function generateBalanceSheet(
   const fyEnd = new Date(endYear, 2, 31, 23, 59, 59);
   const fy = `${startYear}-${String(endYear).slice(2)}`;
 
-  const [orders, expenses, returnRequests] = await Promise.all([
+  const [orders, expenses, returnRequests, quickBills] = await Promise.all([
     prisma.order.findMany({
       where: {
         createdAt: { gte: fyStart, lte: fyEnd },
@@ -91,6 +98,8 @@ export async function generateBalanceSheet(
         discount: true,
         paymentMethod: true,
         paymentStatus: true,
+        paidAmount: true,
+        orderType: true,
         createdAt: true,
         orderitem: {
           select: {
@@ -117,6 +126,18 @@ export async function generateBalanceSheet(
       },
       select: { orderId: true, createdAt: true },
     }),
+    prisma.quickBill.findMany({
+      where: { createdAt: { gte: fyStart, lte: fyEnd } },
+      select: {
+        id: true,
+        subtotal: true,
+        gstAmount: true,
+        totalCost: true,
+        totalAmount: true,
+        createdAt: true,
+        payments: { select: { paymentMode: true, amount: true } },
+      },
+    }),
   ]);
 
   const refundLedger = await getCompletedRefundMap(orders.map((o) => o.id));
@@ -136,17 +157,23 @@ export async function generateBalanceSheet(
     const monthOrders = orders.filter(
       (o) => o.createdAt >= mStart && o.createdAt <= mEnd,
     );
+    const monthBills = quickBills.filter(
+      (bill) => bill.createdAt >= mStart && bill.createdAt <= mEnd,
+    );
     const monthExpenses = expenses.filter(
       (e) => e.date >= mStart && e.date <= mEnd,
     );
 
-    const grossRevenue = monthOrders.reduce(
-      (s, o) =>
-        s +
-        Number(o.totalAmount) +
-        (exchangeAdjustments.get(o.id)?.revenue ?? 0),
-      0,
-    );
+    const grossRevenue =
+      monthOrders.reduce(
+        (s, o) =>
+          s +
+          Number(o.totalAmount) -
+          Number(o.gst ?? 0) +
+          (exchangeAdjustments.get(o.id)?.revenue ?? 0) -
+          (exchangeAdjustments.get(o.id)?.gst ?? 0),
+        0,
+      ) + monthBills.reduce((sum, bill) => sum + Number(bill.subtotal), 0);
     const refunds = monthOrders.reduce(
       (s, o) => s + refundForOrder(o, refundLedger),
       0,
@@ -166,12 +193,14 @@ export async function generateBalanceSheet(
       }
       cogs += exchangeAdjustments.get(o.id)?.cogs ?? 0;
     }
+    cogs += monthBills.reduce((sum, bill) => sum + Number(bill.totalCost), 0);
 
-    const gst = monthOrders.reduce(
-      (s, o) =>
-        s + Number(o.gst || 0) + (exchangeAdjustments.get(o.id)?.gst ?? 0),
-      0,
-    );
+    const gst =
+      monthOrders.reduce(
+        (s, o) =>
+          s + Number(o.gst || 0) + (exchangeAdjustments.get(o.id)?.gst ?? 0),
+        0,
+      ) + monthBills.reduce((sum, bill) => sum + Number(bill.gstAmount), 0);
     const expensesTotal = monthExpenses.reduce(
       (s, e) => s + Number(e.amount),
       0,
@@ -192,7 +221,7 @@ export async function generateBalanceSheet(
       expenses: Math.round(expensesTotal),
       netProfit: Math.round(netProfit),
       gst: Math.round(gst),
-      orders: monthOrders.length,
+      orders: monthOrders.length + monthBills.length,
       returns,
     };
   }).filter((m) => m.grossRevenue > 0 || m.expenses > 0 || m.orders > 0);
@@ -216,16 +245,22 @@ export async function generateBalanceSheet(
     }
     totalCOGS += exchangeAdjustments.get(o.id)?.cogs ?? 0;
   }
+  totalCOGS += quickBills.reduce(
+    (sum, bill) => sum + Number(bill.totalCost),
+    0,
+  );
 
   const summary: BalanceSheetSummary = {
     grossRevenue: Math.round(
       orders.reduce(
         (s, o) =>
           s +
-          Number(o.totalAmount) +
-          (exchangeAdjustments.get(o.id)?.revenue ?? 0),
+          Number(o.totalAmount) -
+          Number(o.gst ?? 0) +
+          (exchangeAdjustments.get(o.id)?.revenue ?? 0) -
+          (exchangeAdjustments.get(o.id)?.gst ?? 0),
         0,
-      ),
+      ) + quickBills.reduce((sum, bill) => sum + Number(bill.subtotal), 0),
     ),
     refunds: Math.round(
       orders.reduce((s, o) => s + refundForOrder(o, refundLedger), 0),
@@ -237,14 +272,15 @@ export async function generateBalanceSheet(
       expenses.reduce((s, e) => s + Number(e.amount), 0),
     ),
     netProfit: 0,
-    gst: Math.round(
-      orders.reduce(
-        (s, o) =>
-          s + Number(o.gst || 0) + (exchangeAdjustments.get(o.id)?.gst ?? 0),
-        0,
-      ),
-    ),
-    totalOrders: orders.length,
+    gst:
+      Math.round(
+        orders.reduce(
+          (s, o) =>
+            s + Number(o.gst || 0) + (exchangeAdjustments.get(o.id)?.gst ?? 0),
+          0,
+        ),
+      ) + quickBills.reduce((sum, bill) => sum + Number(bill.gstAmount), 0),
+    totalOrders: orders.length + quickBills.length,
     totalReturns: returnRequests.length,
   };
   summary.netRevenue = summary.grossRevenue - summary.refunds;
@@ -270,6 +306,89 @@ export async function generateBalanceSheet(
       orders
         .filter((o) => o.paymentMethod === "CASHFREE")
         .reduce((s, o) => s + Number(o.totalAmount), 0),
+    ),
+    cash: Math.round(
+      quickBills.reduce(
+        (sum, bill) =>
+          sum +
+          bill.payments
+            .filter((payment) => payment.paymentMode === "CASH")
+            .reduce(
+              (paymentSum, payment) => paymentSum + Number(payment.amount),
+              0,
+            ),
+        0,
+      ) +
+        orders
+          .filter(
+            (order) =>
+              order.orderType === "OFFLINE" && order.paymentMethod === "CASH",
+          )
+          .reduce(
+            (sum, order) =>
+              sum +
+              (Number(order.paidAmount) ||
+                (order.paymentStatus === "PAID"
+                  ? Number(order.totalAmount)
+                  : 0)),
+            0,
+          ),
+    ),
+    upi: Math.round(
+      quickBills.reduce(
+        (sum, bill) =>
+          sum +
+          bill.payments
+            .filter((payment) => payment.paymentMode === "UPI")
+            .reduce(
+              (paymentSum, payment) => paymentSum + Number(payment.amount),
+              0,
+            ),
+        0,
+      ) +
+        orders
+          .filter(
+            (order) =>
+              order.orderType === "OFFLINE" && order.paymentMethod === "UPI",
+          )
+          .reduce(
+            (sum, order) =>
+              sum +
+              (Number(order.paidAmount) ||
+                (order.paymentStatus === "PAID"
+                  ? Number(order.totalAmount)
+                  : 0)),
+            0,
+          ),
+    ),
+    other: Math.round(
+      quickBills.reduce(
+        (sum, bill) =>
+          sum +
+          bill.payments
+            .filter((payment) => payment.paymentMode === "OTHER")
+            .reduce(
+              (paymentSum, payment) => paymentSum + Number(payment.amount),
+              0,
+            ),
+        0,
+      ) +
+        orders
+          .filter(
+            (order) =>
+              order.orderType === "OFFLINE" &&
+              order.paymentMethod !== "CASH" &&
+              order.paymentMethod !== "UPI",
+          )
+          .reduce(
+            (sum, order) =>
+              sum +
+              (Number(order.paidAmount) ||
+                (order.paymentStatus === "PAID"
+                  ? Number(order.totalAmount)
+                  : 0)),
+            0,
+          ),
     ),
   };
 

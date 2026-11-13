@@ -235,6 +235,65 @@ model orderitem {
   @@index([productId])
 }
 
+model QuickBill {
+  id             String                @id @default(cuid())
+  invoiceNumber  String                @unique
+  idempotencyKey String                @unique
+  customerName   String?
+  customerPhone  String?
+  paymentMode    QuickBillPaymentMode
+  subtotal       Decimal               @db.Decimal(10, 2)
+  gstAmount      Decimal               @db.Decimal(10, 2)
+  totalAmount    Decimal               @db.Decimal(10, 2)
+  totalCost      Decimal               @db.Decimal(10, 2)
+  grossProfit    Decimal               @db.Decimal(10, 2)
+  profitMargin   Decimal               @db.Decimal(7, 2)
+  createdAt      DateTime              @default(now())
+  createdById    String?
+
+  items     QuickBillItem[]
+  payments  QuickBillPayment[]
+  createdBy user?              @relation("QuickBillCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([paymentMode, createdAt])
+  @@index([customerPhone])
+}
+
+model QuickBillItem {
+  id               String   @id @default(cuid())
+  quickBillId      String
+  productName      String
+  category         String
+  description      String?  @db.Text
+  quantity         Int
+  costPrice        Decimal  @db.Decimal(10, 2)
+  sellingPrice     Decimal  @db.Decimal(10, 2)
+  gstPercentage    Decimal  @db.Decimal(5, 2)
+  priceIncludesGst Boolean
+  taxableAmount    Decimal  @db.Decimal(10, 2)
+  gstAmount        Decimal  @db.Decimal(10, 2)
+  totalAmount      Decimal  @db.Decimal(10, 2)
+  createdAt        DateTime @default(now())
+
+  quickBill QuickBill @relation(fields: [quickBillId], references: [id], onDelete: Cascade)
+
+  @@index([quickBillId])
+}
+
+model QuickBillPayment {
+  id          String                @id @default(cuid())
+  quickBillId String
+  paymentMode QuickBillPaymentMode
+  amount      Decimal               @db.Decimal(10, 2)
+  createdAt   DateTime              @default(now())
+
+  quickBill QuickBill @relation(fields: [quickBillId], references: [id], onDelete: Cascade)
+
+  @@index([quickBillId])
+  @@index([paymentMode, createdAt])
+}
+
 model PaymentTransaction {
   id                String   @id @default(cuid())
   orderId           String
@@ -732,6 +791,8 @@ model user {
   createdOrders order[] @relation("OrderCreatedBy")
 
   offlinePaymentsRecorded offlinepayment[] @relation("OfflinePaymentRecordedBy")
+
+  quickBills QuickBill[] @relation("QuickBillCreatedBy")
 
   review review[]
 
@@ -1303,6 +1364,12 @@ enum PaymentStatus {
   PAID
   FAILED
   REFUNDED
+}
+
+enum QuickBillPaymentMode {
+  CASH
+  UPI
+  OTHER
 }
 
 enum PartnerApprovalStatus {

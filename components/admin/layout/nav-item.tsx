@@ -44,6 +44,7 @@ import {
   Store,
   Coins,
   Activity,
+  Receipt,
   type LucideIcon,
 } from "lucide-react";
 
@@ -123,6 +124,16 @@ export const navItems: NavEntry[] = [
     icon: Store,
     children: [
       { title: "Offline Sales", href: "/admin/offline-sales", icon: Store },
+      {
+        title: "Quick Billing",
+        href: "/admin/offline-sales/quick-bill",
+        icon: Receipt,
+      },
+      {
+        title: "Quick Bill Invoices",
+        href: "/admin/offline-sales/quick-bills",
+        icon: FileText,
+      },
       {
         title: "Due Collections",
         href: "/admin/offline-sales/due",

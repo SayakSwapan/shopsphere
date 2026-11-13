@@ -40,6 +40,12 @@ export function buildCashFlow(
     orderId: string;
   }[],
   exchangeEntries: CashFlowEntry[] = [],
+  quickBills: {
+    id: string;
+    invoiceNumber: string;
+    totalAmount: Money;
+    createdAt: Date;
+  }[] = [],
 ): CashFlowSummary {
   const entries: CashFlowEntry[] = [...exchangeEntries];
 
@@ -51,6 +57,17 @@ export function buildCashFlow(
       description: `Order ${o.orderNumber || o.id}`,
       amount: Number(o.totalAmount),
       referenceId: o.id,
+    });
+  }
+
+  for (const bill of quickBills) {
+    entries.push({
+      date: bill.createdAt,
+      type: "INFLOW",
+      category: "Offline Quick Bill",
+      description: `Invoice ${bill.invoiceNumber}`,
+      amount: Number(bill.totalAmount),
+      referenceId: bill.id,
     });
   }
 

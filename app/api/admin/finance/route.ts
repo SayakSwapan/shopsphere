@@ -1,5 +1,8 @@
 import { getAdminSession } from "@/lib/admin-auth";
-import { getFinanceSummary, getDashboardWidgets } from "@/lib/finance/finance.service";
+import {
+  getFinanceSummary,
+  getDashboardWidgets,
+} from "@/lib/finance/finance.service";
 import { NextRequest, NextResponse } from "next/server";
 
 type PeriodParam = "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
@@ -8,7 +11,10 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getAdminSession();
     if (!session || session.user.role !== "ADMIN") {
-      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { success: false, message: "Unauthorized" },
+        { status: 401 },
+      );
     }
 
     const { searchParams } = new URL(request.url);
@@ -42,6 +48,11 @@ export async function GET(request: NextRequest) {
         monthlyData: summary.monthlyData,
         settlementSummary: summary.settlementSummary,
         cashFlow: summary.cashFlow,
+        offlinePaymentBreakdown: {
+          cash: Math.round(summary.offlinePaymentBreakdown.cash),
+          upi: Math.round(summary.offlinePaymentBreakdown.upi),
+          other: Math.round(summary.offlinePaymentBreakdown.other),
+        },
         online: {
           revenue: Math.round(summary.online.revenue),
           orders: summary.online.orders,
@@ -68,6 +79,9 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ success: false, message: "Something went wrong." }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: "Something went wrong." },
+      { status: 500 },
+    );
   }
 }

@@ -22,6 +22,7 @@ export interface ProfitBreakdown {
 export interface OrderProfitRow {
   id: string;
   totalAmount: Money;
+  gst?: Money | null;
   transactionFee: Money | null;
   paymentStatus: string;
   createdAt: Date;
@@ -63,7 +64,11 @@ export async function calculateProfit(
 ): Promise<ProfitBreakdown> {
   const grossRevenue = orders.reduce(
     (s, o) =>
-      s + Number(o.totalAmount) + (exchangeAdjustments.get(o.id)?.revenue ?? 0),
+      s +
+      Number(o.totalAmount) -
+      Number(o.gst ?? 0) +
+      (exchangeAdjustments.get(o.id)?.revenue ?? 0) -
+      (exchangeAdjustments.get(o.id)?.gst ?? 0),
     0,
   );
   const refunds = orders.reduce(

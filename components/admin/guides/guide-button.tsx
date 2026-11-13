@@ -10,6 +10,7 @@ export default function GuideButton() {
   const [open, setOpen] = useState(false);
 
   const guide = findGuideForPath(pathname);
+  const isQuickBilling = pathname.startsWith("/admin/offline-sales/quick-bill");
 
   if (!guide) return null;
 
@@ -18,7 +19,7 @@ export default function GuideButton() {
       {/* Floating Button */}
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-bold shadow-lg transition-all hover:scale-105 active:scale-95"
+        className={`fixed ${isQuickBilling ? "bottom-24 xl:bottom-5" : "bottom-5"} right-5 z-40 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-bold shadow-lg transition-all hover:scale-105 active:scale-95`}
         style={{
           background: "linear-gradient(135deg, #F59E0B, #D97706)",
           color: "#111827",
@@ -42,7 +43,10 @@ export default function GuideButton() {
         className={`fixed top-0 right-0 z-50 h-full w-full sm:w-96 transform transition-transform duration-300 ease-in-out ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
-        style={{ background: "#0F172A", borderLeft: "1px solid rgba(255,255,255,0.08)" }}
+        style={{
+          background: "#0F172A",
+          borderLeft: "1px solid rgba(255,255,255,0.08)",
+        }}
       >
         {/* Header */}
         <div

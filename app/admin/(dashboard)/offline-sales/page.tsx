@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { FileText, Plus, Receipt } from "lucide-react";
 
 import PageContainer from "@/components/admin/common/page-container";
 import PageHeader from "@/components/admin/common/page-header";
@@ -40,7 +40,11 @@ export default async function OfflineSalesPage() {
       createdAt: o.createdAt.toISOString(),
       isWalkIn: o.isWalkIn,
       user: o.user
-        ? { name: o.user.name ?? "", phone: o.user.phone ?? "", email: o.user.email }
+        ? {
+            name: o.user.name ?? "",
+            phone: o.user.phone ?? "",
+            email: o.user.email,
+          }
         : null,
       _count: { orderitem: o._count.orderitem },
     }));
@@ -62,13 +66,29 @@ export default async function OfflineSalesPage() {
         subtitle={`${orders.length} offline (POS) orders`}
         description="Record and manage walk-in / point-of-sale sales. Offline sales share the same inventory and GST logic as online orders but allow controlled bargaining down to each product's Last Selling Price."
         action={
-          <Link
-            href="/admin/offline-sales/new"
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
-          >
-            <Plus size={16} />
-            Create Offline Sale
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/admin/offline-sales/quick-bill"
+              className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
+            >
+              <Receipt size={16} />
+              Quick Bill
+            </Link>
+            <Link
+              href="/admin/offline-sales/quick-bills"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+            >
+              <FileText size={16} />
+              Quick Bill Invoices
+            </Link>
+            <Link
+              href="/admin/offline-sales/new"
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+            >
+              <Plus size={16} />
+              Catalogue POS Sale
+            </Link>
+          </div>
         }
       />
 

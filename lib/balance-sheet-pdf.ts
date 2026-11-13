@@ -43,16 +43,39 @@ const C = {
   purple: [124, 58, 237] as Rgb,
 };
 
-const PALETTE: Rgb[] = [C.blue, C.ochre, C.orange, C.emerald, C.pink, C.slate700, C.slate500, C.purple];
+const PALETTE: Rgb[] = [
+  C.blue,
+  C.ochre,
+  C.orange,
+  C.emerald,
+  C.pink,
+  C.slate700,
+  C.slate500,
+  C.purple,
+];
 
 const LIGHT_TABLE: {
   theme: "grid";
-  styles: { fontSize: number; cellPadding: number; font: string; textColor: Rgb; lineColor: Rgb; lineWidth: number };
+  styles: {
+    fontSize: number;
+    cellPadding: number;
+    font: string;
+    textColor: Rgb;
+    lineColor: Rgb;
+    lineWidth: number;
+  };
   headStyles: { fillColor: Rgb; textColor: Rgb; fontStyle: "bold" };
   alternateRowStyles: { fillColor: Rgb };
 } = {
   theme: "grid",
-  styles: { fontSize: 8, cellPadding: 2.4, font: FONT_FAMILY, textColor: C.ink, lineColor: C.slate200, lineWidth: 0.15 },
+  styles: {
+    fontSize: 8,
+    cellPadding: 2.4,
+    font: FONT_FAMILY,
+    textColor: C.ink,
+    lineColor: C.slate200,
+    lineWidth: 0.15,
+  },
   headStyles: { fillColor: C.slate100, textColor: C.ink, fontStyle: "bold" },
   alternateRowStyles: { fillColor: C.slate50 },
 };
@@ -64,7 +87,8 @@ async function fetchAsBase64(url: string): Promise<string> {
   if (!res.ok) throw new Error(`Failed to load font: ${url} (${res.status})`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   let binary = "";
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes.length; i++)
+    binary += String.fromCharCode(bytes[i]);
   return btoa(binary);
 }
 
@@ -107,7 +131,13 @@ function relDeltas(pts: number[][]): number[][] {
   return deltas;
 }
 
-function arcPts(cx: number, cy: number, r: number, a0: number, a1: number): number[][] {
+function arcPts(
+  cx: number,
+  cy: number,
+  r: number,
+  a0: number,
+  a1: number,
+): number[][] {
   const n = Math.max(3, Math.ceil((Math.abs(a1 - a0) / (Math.PI * 2)) * 48));
   const pts: number[][] = [];
   for (let i = 0; i <= n; i++) {
@@ -117,7 +147,16 @@ function arcPts(cx: number, cy: number, r: number, a0: number, a1: number): numb
   return pts;
 }
 
-function donutSlice(doc: jsPDF, cx: number, cy: number, rOuter: number, rInner: number, a0: number, a1: number, color: Rgb) {
+function donutSlice(
+  doc: jsPDF,
+  cx: number,
+  cy: number,
+  rOuter: number,
+  rInner: number,
+  a0: number,
+  a1: number,
+  color: Rgb,
+) {
   const outer = arcPts(cx, cy, rOuter, a0, a1);
   const inner = arcPts(cx, cy, rInner, a1, a0);
   const path = outer.concat(inner);
@@ -132,11 +171,14 @@ function donut(
   r: number,
   segments: { value: number; color: Rgb }[],
   centerLabel: string,
-  centerSub: string
+  centerSub: string,
 ) {
   let a = -Math.PI / 2;
   segments.forEach((seg) => {
-    const sweep = (seg.value / (segments.reduce((s, x) => s + x.value, 0) || 1)) * Math.PI * 2;
+    const sweep =
+      (seg.value / (segments.reduce((s, x) => s + x.value, 0) || 1)) *
+      Math.PI *
+      2;
     if (seg.value > 0) {
       donutSlice(doc, cx, cy, r, r * 0.6, a, a + sweep, seg.color);
     }
@@ -155,7 +197,16 @@ function donut(
   doc.text(centerSub, cx, cy + 3.2, { align: "center" });
 }
 
-function legendRow(doc: jsPDF, x: number, y: number, color: Rgb, name: string, value: string, pct: string, rightX: number) {
+function legendRow(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  color: Rgb,
+  name: string,
+  value: string,
+  pct: string,
+  rightX: number,
+) {
   doc.setFillColor(...color);
   doc.rect(x, y - 1.8, 3, 3, "F");
   doc.setFont(FONT_FAMILY, "normal");
@@ -171,7 +222,16 @@ function legendRow(doc: jsPDF, x: number, y: number, color: Rgb, name: string, v
   doc.text(pct, rightX, y, { align: "right" });
 }
 
-function axisLine(doc: jsPDF, x: number, y: number, x2: number, y2: number, color: Rgb, width: number, dash?: number) {
+function axisLine(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  x2: number,
+  y2: number,
+  color: Rgb,
+  width: number,
+  dash?: number,
+) {
   doc.setDrawColor(...color);
   doc.setLineWidth(width);
   doc.setLineDashPattern(dash ? [dash, dash] : [], 0);
@@ -179,7 +239,15 @@ function axisLine(doc: jsPDF, x: number, y: number, x2: number, y2: number, colo
   doc.setLineDashPattern([], 0);
 }
 
-function barChart(doc: jsPDF, x: number, y: number, w: number, h: number, months: { month: string; netRevenue: number; refunds: number }[], max: number) {
+function barChart(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  months: { month: string; netRevenue: number; refunds: number }[],
+  max: number,
+) {
   axisLine(doc, x, y + h, x + w, y + h, C.slate400, 0.4);
 
   const divisions = 4;
@@ -189,7 +257,9 @@ function barChart(doc: jsPDF, x: number, y: number, w: number, h: number, months
     doc.setFont(FONT_FAMILY, "normal");
     doc.setFontSize(5.5);
     doc.setTextColor(...C.slate400);
-    doc.text(compact((max * (divisions - i)) / divisions), x - 2, gy + 1.8, { align: "right" });
+    doc.text(compact((max * (divisions - i)) / divisions), x - 2, gy + 1.8, {
+      align: "right",
+    });
   }
 
   const n = months.length;
@@ -214,11 +284,21 @@ function barChart(doc: jsPDF, x: number, y: number, w: number, h: number, months
     doc.setFont(FONT_FAMILY, "normal");
     doc.setFontSize(6);
     doc.setTextColor(...C.slate500);
-    doc.text(monthShort(m.month), gx + groupW / 2, y + h + 3.6, { align: "center" });
+    doc.text(monthShort(m.month), gx + groupW / 2, y + h + 3.6, {
+      align: "center",
+    });
   });
 }
 
-function lineChart(doc: jsPDF, x: number, y: number, w: number, h: number, months: { month: string; netProfit: number }[], color: Rgb) {
+function lineChart(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  months: { month: string; netProfit: number }[],
+  color: Rgb,
+) {
   const values = months.map((m) => m.netProfit);
   const min = Math.min(0, ...values);
   const max = Math.max(0, ...values);
@@ -235,7 +315,9 @@ function lineChart(doc: jsPDF, x: number, y: number, w: number, h: number, month
     doc.setFont(FONT_FAMILY, "normal");
     doc.setFontSize(5.5);
     doc.setTextColor(...C.slate400);
-    doc.text(compact(max - (span * i) / divisions), x - 2, gy + 1.8, { align: "right" });
+    doc.text(compact(max - (span * i) / divisions), x - 2, gy + 1.8, {
+      align: "right",
+    });
   }
 
   if (min < 0) {
@@ -319,12 +401,20 @@ function coverPage(doc: jsPDF, data: BalanceSheetData) {
   doc.setFont(FONT_FAMILY, "normal");
   doc.setFontSize(10.5);
   doc.setTextColor(...C.slate300);
-  doc.text(`${data.storeName} · FY ${data.fy} · All figures in INR (₹)`, M, 140);
+  doc.text(
+    `${data.storeName} · FY ${data.fy} · All figures in INR (₹)`,
+    M,
+    140,
+  );
 
   const s = data.summary;
   const cards = [
     { label: "NET REVENUE", value: inr(s.netRevenue), color: C.white },
-    { label: "NET PROFIT", value: inr(s.netProfit), color: s.netProfit >= 0 ? C.gold : C.redLight },
+    {
+      label: "NET PROFIT",
+      value: inr(s.netProfit),
+      color: s.netProfit >= 0 ? C.gold : C.redLight,
+    },
     { label: "GROSS REVENUE", value: inr(s.grossRevenue), color: C.white },
   ];
   const gap = 6;
@@ -350,11 +440,18 @@ function coverPage(doc: jsPDF, data: BalanceSheetData) {
   });
 
   const [fyStart, fyEnd] = data.fy.split("-");
-  const endYearFull = fyEnd.length === 4 ? fyEnd : `${fyStart.slice(0, 2)}${fyEnd}`;
+  const endYearFull =
+    fyEnd.length === 4 ? fyEnd : `${fyStart.slice(0, 2)}${fyEnd}`;
   const now = new Date();
   const meta = [
-    { label: "GENERATED ON", value: `${now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} · ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` },
-    { label: "PERIOD COVERED", value: `01 Apr ${fyStart} – 31 Mar ${endYearFull}` },
+    {
+      label: "GENERATED ON",
+      value: `${now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} · ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`,
+    },
+    {
+      label: "PERIOD COVERED",
+      value: `01 Apr ${fyStart} – 31 Mar ${endYearFull}`,
+    },
     { label: "CURRENCY", value: "INR (₹)" },
   ];
   const metaCol = (pageW - M * 2) / 3;
@@ -388,8 +485,17 @@ function highlightsAndCharts(doc: jsPDF, data: BalanceSheetData) {
 
   const row1 = [
     { label: "Net Revenue", value: inr(s.netRevenue), color: C.emerald },
-    { label: "Gross Profit", value: inr(s.grossProfit), color: profitColor(s.grossProfit) },
-    { label: "Net Profit", value: inr(s.netProfit), color: C.navy, highlight: true },
+    {
+      label: "Gross Profit",
+      value: inr(s.grossProfit),
+      color: profitColor(s.grossProfit),
+    },
+    {
+      label: "Net Profit",
+      value: inr(s.netProfit),
+      color: C.navy,
+      highlight: true,
+    },
     { label: "Gross Revenue", value: inr(s.grossRevenue), color: C.blue },
     { label: "Total Orders", value: String(s.totalOrders), color: C.slate700 },
   ];
@@ -406,7 +512,11 @@ function highlightsAndCharts(doc: jsPDF, data: BalanceSheetData) {
   const cardW = (pageW - M * 2 - gap * (cols - 1)) / cols;
   const cardH = 20;
 
-  const drawCard = (c: { label: string; value: string; color: Rgb; highlight?: boolean }, col: number, row: number) => {
+  const drawCard = (
+    c: { label: string; value: string; color: Rgb; highlight?: boolean },
+    col: number,
+    row: number,
+  ) => {
     const x = M + col * (cardW + gap);
     const y = 30 + row * (cardH + gap);
 
@@ -456,7 +566,9 @@ function highlightsAndCharts(doc: jsPDF, data: BalanceSheetData) {
     doc.text(l.label, lx + 4.5, 103.5);
   });
 
-  const chartMax = Math.max(1, ...data.monthly.map((m) => Math.max(m.netRevenue, m.refunds))) * 1.12;
+  const chartMax =
+    Math.max(1, ...data.monthly.map((m) => Math.max(m.netRevenue, m.refunds))) *
+    1.12;
   barChart(doc, M + 6, 109, pageW - M * 2 - 12, 70, data.monthly, chartMax);
 
   sectionTitle(doc, M, 200, "NET PROFIT TREND");
@@ -473,7 +585,19 @@ function monthlySchedule(doc: jsPDF, data: BalanceSheetData) {
 
   sectionTitle(doc, M, 18, "MONTHLY BREAKDOWN");
 
-  const monthlyHead = ["Month", "Gross Rev", "Refunds", "Net Rev", "COGS", "Gross Profit", "Expenses", "Net Profit", "GST", "Orders", "Returns"];
+  const monthlyHead = [
+    "Month",
+    "Gross Rev",
+    "Refunds",
+    "Net Rev",
+    "COGS",
+    "Gross Profit",
+    "Expenses",
+    "Net Profit",
+    "GST",
+    "Orders",
+    "Returns",
+  ];
   const totals = data.monthly.reduce(
     (acc, m) => {
       acc.grossRevenue += m.grossRevenue;
@@ -488,7 +612,18 @@ function monthlySchedule(doc: jsPDF, data: BalanceSheetData) {
       acc.returns += m.returns;
       return acc;
     },
-    { grossRevenue: 0, refunds: 0, netRevenue: 0, cogs: 0, grossProfit: 0, expenses: 0, netProfit: 0, gst: 0, orders: 0, returns: 0 }
+    {
+      grossRevenue: 0,
+      refunds: 0,
+      netRevenue: 0,
+      cogs: 0,
+      grossProfit: 0,
+      expenses: 0,
+      netProfit: 0,
+      gst: 0,
+      orders: 0,
+      returns: 0,
+    },
   );
 
   const rightAlignCols: Record<number, { halign: "right" }> = {};
@@ -530,15 +665,24 @@ function monthlySchedule(doc: jsPDF, data: BalanceSheetData) {
     styles: LIGHT_TABLE.styles,
     headStyles: LIGHT_TABLE.headStyles,
     alternateRowStyles: LIGHT_TABLE.alternateRowStyles,
-    footStyles: { fillColor: C.navy, textColor: C.white, fontStyle: "bold" as const },
+    footStyles: {
+      fillColor: C.navy,
+      textColor: C.white,
+      fontStyle: "bold" as const,
+    },
     columnStyles: { 0: { fontStyle: "bold" } as const, ...rightAlignCols },
   });
 
-  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } })
+    .lastAutoTable.finalY;
   doc.setFont(FONT_FAMILY, "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(...C.slate400);
-  doc.text("All figures in INR (₹). Refunds are counted in the month the order was placed.", M, finalY + 8);
+  doc.text(
+    "All figures in INR (₹). Refunds are counted in the month the order was placed.",
+    M,
+    finalY + 8,
+  );
 }
 
 function donutsAndNotes(doc: jsPDF, data: BalanceSheetData) {
@@ -549,7 +693,13 @@ function donutsAndNotes(doc: jsPDF, data: BalanceSheetData) {
 
   sectionTitle(doc, M, 20, "REVENUE BY PAYMENT METHOD");
   chartCard(doc, M, 26, cardW, 60);
-  const payTotal = data.paymentBreakdown.cod + data.paymentBreakdown.razorpay + data.paymentBreakdown.cashfree;
+  const payTotal =
+    data.paymentBreakdown.cod +
+    data.paymentBreakdown.razorpay +
+    data.paymentBreakdown.cashfree +
+    data.paymentBreakdown.cash +
+    data.paymentBreakdown.upi +
+    data.paymentBreakdown.other;
   donut(
     doc,
     M + 34,
@@ -559,18 +709,49 @@ function donutsAndNotes(doc: jsPDF, data: BalanceSheetData) {
       { value: data.paymentBreakdown.cod, color: C.slate700 },
       { value: data.paymentBreakdown.cashfree, color: C.blue },
       { value: data.paymentBreakdown.razorpay, color: C.slate400 },
+      { value: data.paymentBreakdown.cash, color: C.emerald },
+      { value: data.paymentBreakdown.upi, color: C.purple },
+      { value: data.paymentBreakdown.other, color: C.orange },
     ],
     inr(payTotal),
-    "PAYMENTS"
+    "PAYMENTS",
   );
   const paySegs = [
-    { name: "Cash on Delivery (COD)", value: data.paymentBreakdown.cod, color: C.slate700 },
+    {
+      name: "Cash on Delivery (COD)",
+      value: data.paymentBreakdown.cod,
+      color: C.slate700,
+    },
     { name: "Cashfree", value: data.paymentBreakdown.cashfree, color: C.blue },
-    { name: "Razorpay (legacy)", value: data.paymentBreakdown.razorpay, color: C.slate400 },
+    {
+      name: "Razorpay (legacy)",
+      value: data.paymentBreakdown.razorpay,
+      color: C.slate400,
+    },
+    {
+      name: "Offline Cash",
+      value: data.paymentBreakdown.cash,
+      color: C.emerald,
+    },
+    { name: "Offline UPI", value: data.paymentBreakdown.upi, color: C.purple },
+    {
+      name: "Offline Other",
+      value: data.paymentBreakdown.other,
+      color: C.orange,
+    },
   ];
   paySegs.forEach((seg, i) => {
-    const y = 32 + i * 12;
-    legendRow(doc, M + 66, y, seg.color, seg.name, inr(seg.value), `${Math.round((seg.value / (payTotal || 1)) * 100)}%`, rightX);
+    const y = 32 + i * 8;
+    legendRow(
+      doc,
+      M + 66,
+      y,
+      seg.color,
+      seg.name,
+      inr(seg.value),
+      `${Math.round((seg.value / (payTotal || 1)) * 100)}%`,
+      rightX,
+    );
   });
 
   sectionTitle(doc, M, 100, "EXPENSES BY CATEGORY");
@@ -581,15 +762,31 @@ function donutsAndNotes(doc: jsPDF, data: BalanceSheetData) {
     M + 34,
     139,
     21,
-    data.expenseBreakdown.map((e, i) => ({ value: e.total, color: PALETTE[i % PALETTE.length] })),
+    data.expenseBreakdown.map((e, i) => ({
+      value: e.total,
+      color: PALETTE[i % PALETTE.length],
+    })),
     inr(expTotal),
-    "EXPENSES"
+    "EXPENSES",
   );
-  const expSegs = data.expenseBreakdown.map((e, i) => ({ name: e.name, value: e.total, color: PALETTE[i % PALETTE.length] }));
+  const expSegs = data.expenseBreakdown.map((e, i) => ({
+    name: e.name,
+    value: e.total,
+    color: PALETTE[i % PALETTE.length],
+  }));
   const rowH = expSegs.length > 4 ? 9.5 : 12;
   expSegs.forEach((seg, i) => {
     const y = 116 + i * rowH + (expSegs.length > 4 ? 0 : 5);
-    legendRow(doc, M + 66, y, seg.color, seg.name, inr(seg.value), `${Math.round((seg.value / (expTotal || 1)) * 100)}%`, rightX);
+    legendRow(
+      doc,
+      M + 66,
+      y,
+      seg.color,
+      seg.name,
+      inr(seg.value),
+      `${Math.round((seg.value / (expTotal || 1)) * 100)}%`,
+      rightX,
+    );
   });
 
   sectionTitle(doc, M, 186, "NOTES & DEFINITIONS");
@@ -644,11 +841,17 @@ export function buildBalanceSheetPDF(doc: jsPDF, data: BalanceSheetData) {
     doc.setFont(FONT_FAMILY, "normal");
     doc.setFontSize(7);
     doc.setTextColor(...(dark ? C.slate500 : C.slate400));
-    doc.text(`${data.storeName} · Balance Sheet FY ${data.fy} · Auto-generated for ITR filing reference`, M, pageH - 8.5);
+    doc.text(
+      `${data.storeName} · Balance Sheet FY ${data.fy} · Auto-generated for ITR filing reference`,
+      M,
+      pageH - 8.5,
+    );
 
     doc.setFont(FONT_FAMILY, "bold");
     doc.setTextColor(...(dark ? C.gold : C.ink));
-    doc.text(`Page ${i} of ${totalPages}`, pageW - M, pageH - 8.5, { align: "right" });
+    doc.text(`Page ${i} of ${totalPages}`, pageW - M, pageH - 8.5, {
+      align: "right",
+    });
   }
 
   return doc;

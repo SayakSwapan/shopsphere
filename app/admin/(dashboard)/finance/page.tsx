@@ -66,6 +66,11 @@ interface FinanceData {
     totalOutflow: number;
     netCashFlow: number;
   } | null;
+  offlinePaymentBreakdown: {
+    cash: number;
+    upi: number;
+    other: number;
+  };
   online: ChannelSplit;
   offline: ChannelSplit;
 }
@@ -106,11 +111,11 @@ const guideItems: GuideItem[] = [
     icon: TrendingUp,
     color: "text-emerald-400",
     bg: "bg-emerald-500/10",
-    what: "The gross amount billed on non-cancelled orders, adjusted for exchanged items: returned value is removed and replacement value is included.",
+    what: "Taxable sales value on non-cancelled orders, excluding GST. Quick Bills contribute their taxable subtotal; exchange adjustments are net of GST.",
     formula:
-      "Revenue = Σ order.totalAmount + Σ (exchange issuedValue − returnedValue)",
+      "Revenue = Σ (order.totalAmount − GST) + Σ Quick Bill taxable subtotals",
     example:
-      "If you sell 3 items at ₹1,000 each plus ₹18 GST and ₹50 shipping, one order contributes ₹3,068 to revenue.",
+      "If a Quick Bill has ₹3,000 taxable value and ₹540 GST, revenue is ₹3,000; GST is reported separately as a liability.",
   },
   {
     id: "orders",
@@ -118,9 +123,10 @@ const guideItems: GuideItem[] = [
     icon: ShoppingCart,
     color: "text-blue-400",
     bg: "bg-blue-500/10",
-    what: "The number of orders placed in the selected period (cancelled orders are excluded). Use this to measure sales volume and spot trends against revenue.",
-    formula: "Total Orders = count of non-cancelled orders",
-    example: "20 orders in a week means 20 unique order numbers were created.",
+    what: "Non-cancelled orders plus completed Quick Bill invoices created in the selected period.",
+    formula: "Total Orders = non-cancelled orders + Quick Bill invoices",
+    example:
+      "20 orders and 4 Quick Bills in a week means 24 completed sales documents.",
   },
   {
     id: "cogs",
@@ -714,6 +720,26 @@ export default function FinancePage() {
             );
           })}
         </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          ["Cash", data.offlinePaymentBreakdown.cash, "text-emerald-300"],
+          ["UPI", data.offlinePaymentBreakdown.upi, "text-blue-300"],
+          ["Other", data.offlinePaymentBreakdown.other, "text-amber-300"],
+        ].map(([label, amount, color]) => (
+          <div
+            key={String(label)}
+            className="rounded-2xl border border-white/5 bg-[#111827] p-5"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Offline collection · {label}
+            </p>
+            <p className={`mt-2 text-xl font-black ${color}`}>
+              {fmtCurrency(Number(amount))}
+            </p>
+          </div>
+        ))}
       </div>
 
       {/* Owner Insights */}

@@ -2,10 +2,96 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { buildQuickBillPdf } from "@/lib/quick-bill-pdf";
 import { getInvoiceBusiness, getSiteSettings } from "@/lib/site-settings";
 import { prisma } from "@/lib/prisma";
+import { sendQuickBillInvoiceEmail } from "@/lib/email/quick-bill-invoice-email";
 import { NextResponse } from "next/server";
 
 interface Context {
   params: Promise<{ id: string }>;
+}
+
+export async function PATCH(request: Request, { params }: Context) {
+  const session = await getAdminSession();
+  if (!session || session.user.role !== "ADMIN") {
+    return NextResponse.json(
+      { success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
+  try {
+    const { id } = await params;
+    const body = (await request.json()) as {
+      action?: string;
+      email?: string;
+    };
+
+    if (body.action === "update-email") {
+      const email = body.email?.trim().toLowerCase() ?? "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+        return NextResponse.json(
+          { success: false, message: "Enter a valid customer email address." },
+          { status: 400 },
+        );
+      }
+      const updated = await prisma.quickBill.updateMany({
+        where: { id },
+        data: { customerEmail: email },
+      });
+      if (updated.count === 0) {
+        return NextResponse.json(
+          { success: false, message: "Quick bill invoice not found." },
+          { status: 404 },
+        );
+      }
+      return NextResponse.json({ success: true, email });
+    }
+
+    if (body.action === "resend-invoice") {
+      const bill = await prisma.quickBill.findUnique({
+        where: { id },
+        select: { customerEmail: true },
+      });
+      if (!bill) {
+        return NextResponse.json(
+          { success: false, message: "Quick bill invoice not found." },
+          { status: 404 },
+        );
+      }
+      const email = bill.customerEmail?.trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Save a valid customer email before resending.",
+          },
+          { status: 400 },
+        );
+      }
+      const result = await sendQuickBillInvoiceEmail(id);
+      if (!result.sent) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Invoice email could not be sent. Check the mail settings and try again.",
+          },
+          { status: 500 },
+        );
+      }
+      return NextResponse.json({ success: true, email });
+    }
+
+    return NextResponse.json(
+      { success: false, message: "Invalid action." },
+      { status: 400 },
+    );
+  } catch (error) {
+    console.error("QUICK BILL INVOICE ACTION ERROR:", error);
+    return NextResponse.json(
+      { success: false, message: "Unable to process the invoice action." },
+      { status: 500 },
+    );
+  }
 }
 
 export async function GET(request: Request, { params }: Context) {
@@ -40,6 +126,7 @@ export async function GET(request: Request, { params }: Context) {
       createdAt: bill.createdAt,
       customerName: bill.customerName,
       customerPhone: bill.customerPhone,
+      customerEmail: bill.customerEmail,
       paymentMode: bill.paymentMode,
       subtotal: Number(bill.subtotal),
       gstAmount: Number(bill.gstAmount),

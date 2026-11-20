@@ -2,6 +2,7 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { createQuickBill } from "@/lib/quick-billing.service";
 import { calculateQuickBill, MAX_QUICK_BILL_AMOUNT } from "@/lib/quick-billing";
+import { sendQuickBillInvoiceEmail } from "@/lib/email/quick-bill-invoice-email";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -21,6 +22,11 @@ const createSchema = z
     idempotencyKey: z.string().uuid(),
     customerName: z.string().trim().max(120).optional().nullable(),
     customerPhone: z.string().trim().max(30).optional().nullable(),
+    customerEmail: z
+      .union([z.literal(""), z.string().trim().toLowerCase().email().max(254)])
+      .optional()
+      .nullable()
+      .transform((value) => (value ? value : null)),
     paymentMode: z.enum(["CASH", "UPI", "OTHER"]),
     items: z.array(lineSchema).min(1).max(100),
   })
@@ -124,6 +130,7 @@ export async function GET(request: Request) {
                 { invoiceNumber: { contains: search, mode: "insensitive" } },
                 { customerName: { contains: search, mode: "insensitive" } },
                 { customerPhone: { contains: search } },
+                { customerEmail: { contains: search, mode: "insensitive" } },
               ],
             }
           : {}),
@@ -133,6 +140,7 @@ export async function GET(request: Request) {
         invoiceNumber: true,
         customerName: true,
         customerPhone: true,
+        customerEmail: true,
         paymentMode: true,
         subtotal: true,
         gstAmount: true,
@@ -201,6 +209,11 @@ export async function POST(request: Request) {
 
   try {
     const result = await createQuickBill(session.user.id, parsed.data);
+    if (!result.replayed) {
+      sendQuickBillInvoiceEmail(result.id).catch((error) =>
+        console.error("QUICK BILL INVOICE EMAIL ERROR:", error),
+      );
+    }
     return NextResponse.json(
       { success: true, ...result },
       { status: result.replayed ? 200 : 201 },

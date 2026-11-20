@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Download, Printer } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Download, Mail, Printer, Save, Send } from "lucide-react";
+import { toast } from "sonner";
 import { formatCurrency } from "@/lib/format";
 
 interface QuickBillInvoiceData {
@@ -17,6 +19,7 @@ interface QuickBillInvoiceData {
   invoiceNumber: string;
   customerName: string | null;
   customerPhone: string | null;
+  customerEmail: string | null;
   paymentMode: "CASH" | "UPI" | "OTHER";
   subtotal: number;
   gstAmount: number;
@@ -48,6 +51,59 @@ export default function QuickBillInvoice({
 }: {
   bill: QuickBillInvoiceData;
 }) {
+  const [email, setEmail] = useState(bill.customerEmail || "");
+  const [savedEmail, setSavedEmail] = useState(bill.customerEmail || "");
+  const [emailLoading, setEmailLoading] = useState(false);
+
+  const saveEmail = async () => {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      toast.error("Enter a valid customer email address.");
+      return false;
+    }
+    const response = await fetch(`/api/admin/quick-bills/${bill.id}/invoice`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "update-email", email: normalizedEmail }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      toast.error(result.message || "Unable to save the customer email.");
+      return false;
+    }
+    setEmail(result.email);
+    setSavedEmail(result.email);
+    return true;
+  };
+
+  const resendInvoice = async () => {
+    setEmailLoading(true);
+    try {
+      if (!(await saveEmail())) return;
+      const response = await fetch(
+        `/api/admin/quick-bills/${bill.id}/invoice`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "resend-invoice" }),
+        },
+      );
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        toast.error(result.message || "Unable to send the invoice email.");
+        return;
+      }
+      toast.success(`Invoice sent to ${result.email}.`);
+    } catch {
+      toast.error("Unable to send the invoice email.");
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const emailChanged =
+    email.trim().toLowerCase() !== savedEmail.trim().toLowerCase();
+
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -115,8 +171,61 @@ export default function QuickBillInvoice({
             {bill.customerPhone && (
               <p className="text-slate-500">{bill.customerPhone}</p>
             )}
+            {bill.customerEmail && (
+              <p className="break-all text-slate-500">{bill.customerEmail}</p>
+            )}
           </div>
         </header>
+
+        <section className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 print:hidden">
+          <label
+            htmlFor={`quick-bill-email-${bill.id}`}
+            className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500"
+          >
+            <Mail size={14} />
+            Invoice email
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id={`quick-bill-email-${bill.id}`}
+              type="email"
+              maxLength={254}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="customer@example.com"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-amber-500"
+            />
+            <button
+              type="button"
+              disabled={emailLoading || !emailChanged}
+              onClick={async () => {
+                setEmailLoading(true);
+                try {
+                  if (await saveEmail()) {
+                    toast.success("Customer email updated.");
+                  }
+                } catch {
+                  toast.error("Unable to save the customer email.");
+                } finally {
+                  setEmailLoading(false);
+                }
+              }}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Save size={15} />
+              Save email
+            </button>
+            <button
+              type="button"
+              disabled={emailLoading}
+              onClick={resendInvoice}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Send size={15} />
+              Send invoice
+            </button>
+          </div>
+        </section>
 
         <div className="mt-6 space-y-3 md:hidden print:hidden">
           {bill.items.map((item) => (

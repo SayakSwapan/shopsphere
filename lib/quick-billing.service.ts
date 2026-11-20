@@ -10,6 +10,7 @@ export interface CreateQuickBillInput {
   idempotencyKey: string;
   customerName?: string | null;
   customerPhone?: string | null;
+  customerEmail?: string | null;
   paymentMode: QuickBillPaymentMode;
   items: QuickBillLineInput[];
 }
@@ -49,6 +50,7 @@ export async function createQuickBill(
             idempotencyKey: input.idempotencyKey,
             customerName: input.customerName || null,
             customerPhone: input.customerPhone || null,
+            customerEmail: input.customerEmail || null,
             paymentMode: input.paymentMode,
             subtotal: totals.subtotal,
             gstAmount: totals.gstAmount,

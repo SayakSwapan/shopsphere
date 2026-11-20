@@ -50,6 +50,7 @@ export default function QuickBillForm() {
   const [lines, setLines] = useState<FormLine[]>([emptyLine()]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
   const [paymentMode, setPaymentMode] = useState<"CASH" | "UPI" | "OTHER">(
     "CASH",
   );
@@ -89,6 +90,7 @@ export default function QuickBillForm() {
           idempotencyKey: idempotencyKey.current,
           customerName: customerName.trim() || null,
           customerPhone: customerPhone.trim() || null,
+          customerEmail: customerEmail.trim() || null,
           paymentMode,
           items: lines.map((line) => ({
             productName: line.productName.trim(),
@@ -144,7 +146,7 @@ export default function QuickBillForm() {
                 Optional for walk-in customers.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className={labelClass} htmlFor="customerName">
                   Customer name
@@ -171,6 +173,24 @@ export default function QuickBillForm() {
                   placeholder="Optional"
                   inputMode="tel"
                 />
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="customerEmail">
+                  Email address
+                </label>
+                <input
+                  id="customerEmail"
+                  type="email"
+                  className={inputClass}
+                  maxLength={254}
+                  value={customerEmail}
+                  onChange={(event) => setCustomerEmail(event.target.value)}
+                  placeholder="customer@example.com"
+                  autoComplete="email"
+                />
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  The invoice PDF will be sent here after the sale.
+                </p>
               </div>
             </div>
           </section>

@@ -10,6 +10,7 @@ interface QuickBillRow {
   invoiceNumber: string;
   customerName: string | null;
   customerPhone: string | null;
+  customerEmail: string | null;
   paymentMode: "CASH" | "UPI" | "OTHER";
   subtotal: number;
   gstAmount: number;
@@ -79,7 +80,7 @@ export default function QuickBillHistory() {
             className={`${inputClass} pl-9`}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search invoice, customer, phone"
+            placeholder="Search invoice, customer, phone, email"
           />
         </label>
         <label className="relative">

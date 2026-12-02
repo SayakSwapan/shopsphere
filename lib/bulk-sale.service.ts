@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   calculateQuickBill,
@@ -99,7 +100,7 @@ export async function createBulkSale(
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      return await prisma.$transaction(async (tx) => {
+      const createSale = async (tx: Prisma.TransactionClient) => {
         const replay = await tx.quickBill.findUnique({
           where: { idempotencyKey: input.idempotencyKey },
           select: { id: true, invoiceNumber: true },
@@ -370,6 +371,10 @@ export async function createBulkSale(
         }
 
         return { ...invoice, replayed: false };
+      };
+      return await prisma.$transaction(createSale, {
+        maxWait: 10_000,
+        timeout: 15_000,
       });
     } catch (error) {
       if (!isUniqueConstraintError(error)) throw error;

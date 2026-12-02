@@ -35,6 +35,7 @@ export default async function QuickBillDetailPage({ params }: Props) {
       email: business.email ?? null,
     },
     invoiceNumber: record.invoiceNumber,
+    saleType: record.saleType,
     customerName: record.customerName,
     customerPhone: record.customerPhone,
     customerEmail: record.customerEmail,

@@ -1,0 +1,4 @@
+CREATE TYPE "QuickBillType" AS ENUM ('QUICK_BILL', 'BULK_SALE', 'RESALE');
+
+ALTER TABLE "QuickBill"
+ADD COLUMN "saleType" "QuickBillType" NOT NULL DEFAULT 'QUICK_BILL';

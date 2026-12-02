@@ -17,6 +17,7 @@ interface QuickBillInvoiceData {
     email: string | null;
   };
   invoiceNumber: string;
+  saleType: "QUICK_BILL" | "BULK_SALE" | "RESALE";
   customerName: string | null;
   customerPhone: string | null;
   customerEmail: string | null;
@@ -45,6 +46,11 @@ interface QuickBillInvoiceData {
 }
 
 const paymentLabels = { CASH: "Cash", UPI: "UPI", OTHER: "Other" };
+const saleTypeLabels = {
+  QUICK_BILL: "Quick bill",
+  BULK_SALE: "Bulk product sale",
+  RESALE: "Resale",
+};
 
 export default function QuickBillInvoice({
   bill,
@@ -161,7 +167,7 @@ export default function QuickBillInvoice({
             </p>
           </div>
           <div className="text-sm sm:text-right">
-            <p className="font-bold">Offline sale</p>
+            <p className="font-bold">{saleTypeLabels[bill.saleType]}</p>
             <p className="mt-1 text-slate-500">
               Payment: {paymentLabels[bill.paymentMode]}
             </p>

@@ -125,6 +125,11 @@ export const navItems: NavEntry[] = [
     children: [
       { title: "Offline Sales", href: "/admin/offline-sales", icon: Store },
       {
+        title: "Bulk Product Sale",
+        href: "/admin/bulk-sales",
+        icon: Boxes,
+      },
+      {
         title: "Quick Billing",
         href: "/admin/offline-sales/quick-bill",
         icon: Receipt,
@@ -138,6 +143,18 @@ export const navItems: NavEntry[] = [
         title: "Due Collections",
         href: "/admin/offline-sales/due",
         icon: Coins,
+      },
+    ],
+  },
+  {
+    type: "section",
+    title: "Product Resale",
+    icon: RefreshCw,
+    children: [
+      {
+        title: "Resell Products",
+        href: "/admin/resale",
+        icon: RefreshCw,
       },
     ],
   },

@@ -48,6 +48,12 @@ export async function sendQuickBillInvoiceEmail(
       : bill.paymentMode === "UPI"
         ? "UPI"
         : "Other";
+  const saleTypeLabel =
+    bill.saleType === "RESALE"
+      ? "Resale"
+      : bill.saleType === "BULK_SALE"
+        ? "Bulk product sale"
+        : "Quick bill";
 
   const itemRows = bill.items
     .map(
@@ -78,7 +84,7 @@ export async function sendQuickBillInvoiceEmail(
       <tr><td style="background:#F59E0B;height:6px;font-size:0;">&nbsp;</td></tr>
       <tr><td style="background:#FFFFFF;padding:32px;border:1px solid #E5E9F0;border-radius:0 0 16px 16px;">
         ${logoBlock}
-        <p style="color:#B45309;font-size:11px;text-transform:uppercase;letter-spacing:2px;margin:24px 0 8px;">Quick Bill Invoice</p>
+        <p style="color:#B45309;font-size:11px;text-transform:uppercase;letter-spacing:2px;margin:24px 0 8px;">${escapeEmailHtml(saleTypeLabel)} Invoice</p>
         <h2 style="color:#111827;font-size:22px;margin:0 0 8px;">Hello, ${escapeEmailHtml(bill.customerName || "Customer")}</h2>
         <p style="color:#4B5563;font-size:14px;line-height:1.7;">Thank you for your purchase at ${escapeEmailHtml(storeName)}. Please find your invoice attached.</p>
         <p style="color:#111827;font-size:14px;"><strong>Invoice:</strong> #${escapeEmailHtml(bill.invoiceNumber)}<br/><strong>Date:</strong> ${escapeEmailHtml(formatDate(bill.createdAt))}<br/><strong>Payment:</strong> ${escapeEmailHtml(paymentLabel)}</p>
@@ -132,6 +138,7 @@ export async function sendQuickBillInvoiceEmail(
       orderNumber: escapeEmailHtml(bill.invoiceNumber),
       orderDate: escapeEmailHtml(formatDate(bill.createdAt)),
       paymentMethod: escapeEmailHtml(paymentLabel),
+      saleType: escapeEmailHtml(saleTypeLabel),
       total: formatCurrency(Number(bill.totalAmount)),
       subtotal: formatCurrency(Number(bill.subtotal)),
       gst: formatCurrency(Number(bill.gstAmount)),

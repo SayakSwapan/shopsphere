@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/format";
 interface QuickBillRow {
   id: string;
   invoiceNumber: string;
+  saleType: "QUICK_BILL" | "BULK_SALE" | "RESALE";
   customerName: string | null;
   customerPhone: string | null;
   customerEmail: string | null;
@@ -21,6 +22,11 @@ interface QuickBillRow {
 }
 
 const paymentLabels = { CASH: "Cash", UPI: "UPI", OTHER: "Other" };
+const saleTypeLabels = {
+  QUICK_BILL: "Quick bill",
+  BULK_SALE: "Bulk sale",
+  RESALE: "Resale",
+};
 const inputClass =
   "h-11 w-full rounded-xl border border-white/10 bg-[#0B1220] px-3 text-sm text-white outline-none focus:border-amber-400";
 
@@ -30,6 +36,7 @@ export default function QuickBillHistory() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [paymentMode, setPaymentMode] = useState("");
+  const [saleType, setSaleType] = useState("");
   const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -38,6 +45,7 @@ export default function QuickBillHistory() {
   if (from) params.set("from", from);
   if (to) params.set("to", to);
   if (paymentMode) params.set("paymentMode", paymentMode);
+  if (saleType) params.set("saleType", saleType);
   const query = params.toString();
   const loading = loadedQuery !== query;
 
@@ -69,7 +77,7 @@ export default function QuickBillHistory() {
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 rounded-2xl border border-white/8 bg-[#111827] p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-3 rounded-2xl border border-white/8 bg-[#111827] p-4 sm:grid-cols-2 lg:grid-cols-5">
         <label className="relative">
           <span className="sr-only">Search invoices</span>
           <Search
@@ -118,6 +126,19 @@ export default function QuickBillHistory() {
             <option value="OTHER">Other</option>
           </select>
         </label>
+        <label>
+          <span className="sr-only">Sale type</span>
+          <select
+            className={inputClass}
+            value={saleType}
+            onChange={(event) => setSaleType(event.target.value)}
+          >
+            <option value="">All sale types</option>
+            <option value="QUICK_BILL">Quick bill</option>
+            <option value="BULK_SALE">Bulk sale</option>
+            <option value="RESALE">Resale</option>
+          </select>
+        </label>
       </section>
 
       {loading ? (
@@ -156,6 +177,9 @@ export default function QuickBillHistory() {
                     >
                       {bill.invoiceNumber}
                     </Link>
+                    <p className="mt-1 text-xs text-amber-200">
+                      {saleTypeLabels[bill.saleType]}
+                    </p>
                     <p className="mt-1 truncate font-medium text-white">
                       {bill.customerName || "Walk-in customer"}
                     </p>
@@ -207,10 +231,11 @@ export default function QuickBillHistory() {
 
           <div className="hidden overflow-hidden rounded-2xl border border-white/8 bg-[#111827] md:block">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[790px] text-left text-sm">
+              <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="border-b border-white/8 bg-white/2 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-5 py-4">Invoice</th>
+                    <th className="px-5 py-4">Type</th>
                     <th className="px-5 py-4">Customer</th>
                     <th className="px-5 py-4">Date</th>
                     <th className="px-5 py-4">Items</th>
@@ -230,6 +255,9 @@ export default function QuickBillHistory() {
                         >
                           {bill.invoiceNumber}
                         </Link>
+                      </td>
+                      <td className="px-5 py-4 text-amber-200">
+                        {saleTypeLabels[bill.saleType]}
                       </td>
                       <td className="px-5 py-4">
                         <p className="font-medium text-white">

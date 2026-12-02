@@ -85,6 +85,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const search = (params.get("search") || "").trim().slice(0, 120);
   const mode = params.get("paymentMode");
+  const saleType = params.get("saleType");
   const fromValue = params.get("from");
   const toValue = params.get("to");
   const from = parseDate(fromValue);
@@ -111,11 +112,22 @@ export async function GET(request: Request) {
       { status: 400 },
     );
   }
+  if (saleType && !["QUICK_BILL", "BULK_SALE", "RESALE"].includes(saleType)) {
+    return NextResponse.json(
+      { success: false, message: "Invalid sale type." },
+      { status: 400 },
+    );
+  }
 
   try {
     const bills = await prisma.quickBill.findMany({
       where: {
         ...(mode ? { paymentMode: mode as "CASH" | "UPI" | "OTHER" } : {}),
+        ...(saleType
+          ? {
+              saleType: saleType as "QUICK_BILL" | "BULK_SALE" | "RESALE",
+            }
+          : {}),
         ...(from || to
           ? {
               createdAt: {
@@ -138,6 +150,7 @@ export async function GET(request: Request) {
       select: {
         id: true,
         invoiceNumber: true,
+        saleType: true,
         customerName: true,
         customerPhone: true,
         customerEmail: true,

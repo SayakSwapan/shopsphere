@@ -333,6 +333,7 @@ export async function createBulkSale(
           ]),
         );
 
+        const stockMovements = [];
         for (const resolved of resolvedItems) {
           if (!resolved.productId) continue;
           const product = productsById.get(resolved.productId);
@@ -348,19 +349,17 @@ export async function createBulkSale(
           }
           const stockAfter = stockBefore - resolved.item.quantity;
 
-          await tx.stockmovement.create({
-            data: {
-              id: randomUUID(),
-              productId: resolved.productId,
-              variantId: resolved.variantId,
-              orderType: "OFFLINE",
-              type: "SALE",
-              quantity: resolved.item.quantity,
-              note: `${input.saleType === "RESALE" ? "Resale" : "Bulk sale"} (${input.paymentMode}) — ${resolved.item.quantity} × ${resolved.item.productName}`,
-              referenceOrder: invoiceNumber,
-              beforeQuantity: stockBefore,
-              afterQuantity: stockAfter,
-            },
+          stockMovements.push({
+            id: randomUUID(),
+            productId: resolved.productId,
+            variantId: resolved.variantId,
+            orderType: "OFFLINE" as const,
+            type: "SALE" as const,
+            quantity: resolved.item.quantity,
+            note: `${input.saleType === "RESALE" ? "Resale" : "Bulk sale"} (${input.paymentMode}) — ${resolved.item.quantity} × ${resolved.item.productName}`,
+            referenceOrder: invoiceNumber,
+            beforeQuantity: stockBefore,
+            afterQuantity: stockAfter,
           });
 
           if (resolved.variantId) {
@@ -369,12 +368,15 @@ export async function createBulkSale(
             productStockRemaining.set(resolved.productId, stockAfter);
           }
         }
+        if (stockMovements.length > 0) {
+          await tx.stockmovement.createMany({ data: stockMovements });
+        }
 
         return { ...invoice, replayed: false };
       };
       return await prisma.$transaction(createSale, {
         maxWait: 10_000,
-        timeout: 15_000,
+        timeout: 55_000,
       });
     } catch (error) {
       if (!isUniqueConstraintError(error)) throw error;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2, Plus, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -65,6 +66,21 @@ const inputClass =
   "h-11 w-full rounded-xl border border-white/10 bg-[#0B1220] px-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-amber-400";
 const labelClass =
   "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400";
+
+function createUuid() {
+  if (typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 function numberOrZero(value: string) {
   const parsed = Number(value);
@@ -174,7 +190,10 @@ export default function ProductSaleForm({
     });
   }
 
-  async function submitSale() {
+  async function submitSale(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+
     const invalidIndex = lines.findIndex((line) => {
       const quantity = Number(line.quantity);
       const sellingPrice = Number(line.sellingPrice);
@@ -224,9 +243,9 @@ export default function ProductSaleForm({
 
     setSaving(true);
     setError("");
-    idempotencyKey.current ??= crypto.randomUUID();
 
     try {
+      idempotencyKey.current ??= createUuid();
       const response = await fetch("/api/admin/bulk-sales", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -298,7 +317,7 @@ export default function ProductSaleForm({
   ];
 
   return (
-    <div className="space-y-5 pb-24 xl:pb-0">
+    <form onSubmit={submitSale} className="space-y-5 pb-24 xl:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin/offline-sales/quick-bills"
@@ -867,8 +886,7 @@ export default function ProductSaleForm({
             </p>
           )}
           <button
-            type="button"
-            onClick={submitSale}
+            type="submit"
             disabled={saving || loadingProducts}
             className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-bold text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -877,7 +895,7 @@ export default function ProductSaleForm({
           </button>
         </aside>
       </div>
-    </div>
+    </form>
   );
 }
 

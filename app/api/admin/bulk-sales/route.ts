@@ -6,6 +6,8 @@ import { sendQuickBillInvoiceEmail } from "@/lib/email/quick-bill-invoice-email"
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+export const maxDuration = 60;
+
 const commonLineFields = {
   quantity: z.number().int().min(1).max(10000),
   sellingPrice: z.number().finite().positive().max(MAX_QUICK_BILL_AMOUNT),
